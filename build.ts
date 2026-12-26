@@ -21,13 +21,19 @@ await build({ configFile: path.join(import.meta.dirname, "vite.config.ts"), base
 
 const registry = await writeData(outdir, base);
 
+// The site code at GoatCounter, which counts visits. Without it nothing is counted.
+const counter = process.env.GOATCOUNTER ?? "";
+if (!/^[a-z0-9-]*$/.test(counter)) throw new Error(`GOATCOUNTER is only the code, not an address: ${counter}`);
+
 const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " +
+  `connect-src 'self'${counter && ` https://${counter}.goatcounter.com`}; ` +
   "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'";
 const template = (await readFile(path.join(outdir, "index.html"), "utf8"))
   .replace('<meta name="base" content="" />', `<meta name="base" content="${base}" />`)
+  .replace('<meta name="goatcounter" content="" />', counter && `<meta name="goatcounter" content="${counter}" />`)
   .replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
-if (!template.includes(`name="base" content="${base}"`) || !template.includes("Content-Security-Policy")) {
+if (!template.includes(`name="base" content="${base}"`) || !template.includes("Content-Security-Policy") || template.includes('name="goatcounter"') !== (counter !== "")) {
   throw new Error("src/index.html no longer has the tags this script fills in");
 }
 

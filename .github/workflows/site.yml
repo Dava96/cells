@@ -59,6 +59,7 @@ jobs:
       - run: bun run --bun build
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          GOATCOUNTER: ${{ vars.GOATCOUNTER }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

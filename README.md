@@ -71,7 +71,7 @@ It is listed as `@owner/name`. Bare names belong to Blood's own packages. If two
 - **Used by** is how many public repositories have the package in a `package.lock` at their root, directly or through another package. The list of repositories comes from [Blood Watch](https://github.com/anomalyco/blood-watch). The package's own repository is not counted.
 - **Downloads** are GitHub's own counts for the archives in this repository's [releases](https://github.com/R3DIANCE/cells/releases). `blood pkg add` goes straight to Git, so it is not included. Archives contain the license of the repository they come from; packages without a license GitHub recognises get none.
 
-GitHub does not say how often a page is visited, so visits are not shown.
+GitHub does not say how often a page is visited. [GoatCounter](https://www.goatcounter.com) counts that for the owner of the site when the repository variable `GOATCOUNTER` holds a site code. It gets the path and title of the page, the site the visitor came from and the width of the screen. There are no cookies, and searches are not sent.
 
 ## Data
 

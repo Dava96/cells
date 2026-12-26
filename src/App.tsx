@@ -4,6 +4,7 @@ import { FilterLinks } from "@/components/filters";
 import { Footer, Frame } from "@/components/frame";
 import { interceptLinks, useLocation, to } from "@/lib/router";
 import { startScrolling } from "@/lib/scroller";
+import { countVisit } from "@/lib/visits";
 import { TITLES } from "@/shared/seo";
 import { Home } from "@/pages/Home";
 import { Package } from "@/pages/Package";
@@ -24,6 +25,8 @@ export function App() {
     return () => document.removeEventListener("click", interceptLinks);
   }, []);
   useEffect(startScrolling, []);
+  // The page has set its title by now: effects of children run first.
+  useEffect(() => countVisit(pathname), [pathname]);
 
   return (
     <>
