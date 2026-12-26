@@ -26,14 +26,15 @@ const counter = process.env.GOATCOUNTER ?? "";
 if (!/^[a-z0-9-]*$/.test(counter)) throw new Error(`GOATCOUNTER is only the code, not an address: ${counter}`);
 
 const CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " +
+  "default-src 'self'; script-src 'self'" + (counter && " https://gc.zgo.at") + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " +
   `connect-src 'self'${counter && ` https://${counter}.goatcounter.com`}; ` +
   "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'";
 const template = (await readFile(path.join(outdir, "index.html"), "utf8"))
   .replace('<meta name="base" content="" />', `<meta name="base" content="${base}" />`)
-  .replace('<meta name="goatcounter" content="" />', counter && `<meta name="goatcounter" content="${counter}" />`)
+  // lib/visits.ts counts each page itself, because going to another one does not load the site again.
+  .replace("</head>", () => counter && `  <script data-goatcounter="https://${counter}.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' async src="https://gc.zgo.at/count.js"></script>\n  </head>` || "</head>")
   .replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
-if (!template.includes(`name="base" content="${base}"`) || !template.includes("Content-Security-Policy") || template.includes('name="goatcounter"') !== (counter !== "")) {
+if (!template.includes(`name="base" content="${base}"`) || !template.includes("Content-Security-Policy") || template.includes("data-goatcounter=") !== (counter !== "")) {
   throw new Error("src/index.html no longer has the tags this script fills in");
 }
 

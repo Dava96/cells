@@ -1,28 +1,33 @@
 import { TITLES } from "../shared/seo.ts";
 
-/** The address one visit is reported to, or null when it should not be counted. */
-export function visitUrl(code: string, visit: { host: string; path: string; title: string; referrer: string; width: number; robot: boolean }): string | null {
-  if (!code || visit.robot || /^(localhost|127\..*|\[::1\])$/.test(visit.host)) return null;
-  // What somebody searches for is not sent. It is in the title of the home page and in addresses of this site.
-  const title = visit.path === "/" ? TITLES.home : visit.title;
-  const referrer = URL.canParse(visit.referrer) && new URL(visit.referrer).hostname === visit.host ? "" : visit.referrer;
-  const query = new URLSearchParams({ p: visit.path, t: title, r: referrer, s: String(visit.width) });
-  // Browsers do not always ask again for an address they know.
-  query.set("rnd", Math.random().toString(36).slice(2, 7));
-  return `https://${code}.goatcounter.com/count?${query}`;
+export interface Visit { path: string; title: string; referrer: string }
+/** What https://gc.zgo.at/count.js adds to the page. */
+interface GoatCounter { count?: (visit: Visit) => void; get_data: (visit?: Visit) => Record<string, unknown> }
+
+/** The visit without what somebody searches for, which is in the title of the home page and in addresses of this site. */
+export function withoutSearch(visit: Visit, host: string): Visit {
+  const own = URL.canParse(visit.referrer) && new URL(visit.referrer).hostname === host;
+  return { path: visit.path, title: visit.path === "/" ? TITLES.home : visit.title, referrer: own ? "" : visit.referrer };
 }
 
 let counted: string | null = null;
 
-/** Tells GoatCounter that a page was opened. It uses no cookies. Without a code, see build.ts, nothing is sent. */
+/** Tells GoatCounter that a page was opened. build.ts adds its script when there is a site code; without it nothing is sent. */
 export function countVisit(path: string): void {
-  if (path === counted) return;
-  const code = document.querySelector<HTMLMetaElement>('meta[name="goatcounter"]')?.content ?? "";
-  const url = visitUrl(code, {
-    host: location.hostname, path, title: document.title, width: screen.width, robot: navigator.webdriver,
-    // Later pages were reached from this site itself, but the browser keeps the first referrer.
-    referrer: counted === null ? document.referrer : "",
-  });
+  const script = document.querySelector<HTMLScriptElement>("script[data-goatcounter]");
+  if (!script || path === counted) return;
+  // Later pages were reached from this site itself, but the browser keeps the first referrer.
+  const visit = withoutSearch({ path, title: document.title, referrer: counted === null ? document.referrer : "" }, location.hostname);
   counted = path;
-  if (url) navigator.sendBeacon(url);
+  const send = () => {
+    const counter = (window as { goatcounter?: GoatCounter }).goatcounter;
+    if (!counter?.count) return;
+    const data = counter.get_data;
+    // It would add the whole query of the address, and with it the search.
+    counter.get_data = (v) => ({ ...data(v), q: "" });
+    counter.count(visit);
+    counter.get_data = data;
+  };
+  if ((window as { goatcounter?: GoatCounter }).goatcounter?.count) send();
+  else script.addEventListener("load", send, { once: true });
 }

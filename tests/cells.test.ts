@@ -7,7 +7,7 @@ import { head, mainPages, packagePage, shorten, sitemap } from "../src/build/seo
 import { scene } from "../src/lib/backdrop.ts";
 import { scrollAt, thumbAt } from "../src/lib/scrollbar.ts";
 import { pulse, shade } from "../src/lib/cell.ts";
-import { visitUrl } from "../src/lib/visits.ts";
+import { withoutSearch } from "../src/lib/visits.ts";
 import { parseCatalog, summarize } from "../src/shared/catalog.ts";
 import { digest, latest, ownFiles } from "../src/shared/github.ts";
 import { countUses, parseLock } from "../src/shared/lock.ts";
@@ -312,20 +312,10 @@ describe("search engines and link previews", () => {
 });
 
 describe("visits", () => {
-  const visit = { host: "r3diance.github.io", path: "/p/csv", title: "csv & more", referrer: "https://example.com/?a=1", width: 1920, robot: false };
-  test("are reported with path, title and origin", () => {
-    const url = new URL(visitUrl("code", visit)!);
-    expect(url.origin + url.pathname).toBe("https://code.goatcounter.com/count");
-    expect([..."ptrs"].map((k) => url.searchParams.get(k))).toEqual(["/p/csv", "csv & more", "https://example.com/?a=1", "1920"]);
-  });
-  test("keep searches private", () => {
-    const search = { ...visit, path: "/", title: "secret · Cells", referrer: "https://r3diance.github.io/cells/?q=secret" };
-    expect(visitUrl("code", search)).not.toContain("secret");
-  });
-  test("are not reported without a code, from this computer or by robots", () => {
-    expect(visitUrl("", visit)).toBeNull();
-    expect(visitUrl("code", { ...visit, host: "localhost" })).toBeNull();
-    expect(visitUrl("code", { ...visit, host: "127.0.0.1" })).toBeNull();
-    expect(visitUrl("code", { ...visit, robot: true })).toBeNull();
+  test("are reported as they are, without searches", () => {
+    const visit = { path: "/p/csv", title: "csv", referrer: "https://example.com/?a=1" };
+    expect(withoutSearch(visit, "r3diance.github.io")).toEqual(visit);
+    const search = { path: "/", title: "secret · Cells", referrer: "https://r3diance.github.io/cells/?q=secret" };
+    expect(JSON.stringify(withoutSearch(search, "r3diance.github.io"))).not.toContain("secret");
   });
 });
